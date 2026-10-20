@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Le Petit Chaton — Interactive 3D Cat Café Diorama</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐾</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Loading Overlay -->
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="loading-card">
+      <div class="loading-paw">🐾</div>
+      <h2>Le Petit Chaton</h2>
+      <p id="loading-status">Brewing espresso & waking the cats...</p>
+      <div class="loading-bar-track">
+        <div id="loading-bar-fill" class="loading-bar-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Bar HUD -->
+  <header id="hud-top" class="hud-top">
+    <div class="brand-badge glass-panel">
+      <div class="brand-icon">☕</div>
+      <div class="brand-text">
+        <h1>Le Petit Chaton</h1>
+        <span class="brand-subtitle">Golden-Hour Cat Café Diorama · <strong id="cat-count-label">7 Resident Cats</strong></span>
+      </div>
+      <div class="brand-actions">
+        <button id="btn-lighting-toggle" class="icon-btn icon-btn-gold" title="Open Golden-Hour Lighting Controls">
+          <span>🌅 Lighting</span>
+        </button>
+        <button id="btn-brew-espresso" class="icon-btn" title="Pull Espresso Shot (Steam & Sound)">
+          <span>✨ Brew Espresso</span>
+        </button>
+        <button id="btn-audio-toggle" class="icon-btn" title="Toggle Café Sound & Purrs" aria-label="Toggle Sound">
+          <span id="audio-icon">🔊</span>
+        </button>
+        <button id="btn-hud-toggle" class="icon-btn" title="Toggle Clean View" aria-label="Toggle Clean View">
+          <span>📷</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Quick Cat Selector Pills -->
+    <nav id="cat-pills-bar" class="cat-pills-bar glass-panel" aria-label="Resident Cats">
+      <span class="pills-label">Cats:</span>
+      <button class="cat-pill" data-cat-id="Cat_1_Mochi_Tuxedo">
+        <span class="coat-dot coat-tuxedo"></span>Mochi
+      </button>
+      <button class="cat-pill" data-cat-id="Cat_2_Marmalade_Ginger">
+        <span class="coat-dot coat-ginger"></span>Marmalade
+      </button>
+      <button class="cat-pill" data-cat-id="Cat_3_EarlGrey_Tabby">
+        <span class="coat-dot coat-tabby"></span>Earl Grey
+      </button>
+      <button class="cat-pill" data-cat-id="Cat_4_Chai_Siamese">
+        <span class="coat-dot coat-siamese"></span>Chai
+      </button>
+      <button class="cat-pill" data-cat-id="Cat_5_Biscuit_Calico">
+        <span class="coat-dot coat-calico"></span>Biscuit
+      </button>
+      <button class="cat-pill" data-cat-id="Cat_6_Nutmeg_Tortie">
+        <span class="coat-dot coat-tortie"></span>Nutmeg
+      </button>
+      <button class="cat-pill" data-cat-id="Cat_7_Yuzu_OrangeWhite">
+        <span class="coat-dot coat-orangewhite"></span>Yuzu
+      </button>
+    </nav>
+  </header>
+
+  <!-- Floating 3D Hover Tooltip -->
+  <div id="hover-tooltip" class="hover-tooltip hidden">
+    <span id="tooltip-title">Mochi</span>
+    <span id="tooltip-sub">Click to meet & pet</span>
+  </div>
+
+  <!-- Toast Banner for Espresso / Purr Events -->
+  <div id="toast-banner" class="toast-banner hidden">
+    <span id="toast-text">☕ Fresh espresso shot pulled!</span>
+  </div>
+
+  <!-- Left-side Interactive Lighting Studio Panel -->
+  <aside id="lighting-panel" class="lighting-panel glass-panel hidden" aria-label="Lighting Controls">
+    <div class="lighting-header">
+      <div class="lighting-title-wrap">
+        <span class="lighting-badge">☀️ Lighting Studio</span>
+        <h3>Golden-Hour Controls</h3>
+      </div>
+      <button id="lighting-close-btn" class="bio-close-btn" title="Close Lighting Studio">✕</button>
+    </div>
+
+    <div class="lighting-presets-grid" role="group" aria-label="Lighting Mood Presets">
+      <button class="lighting-preset-btn active" data-light-preset="golden_hour">🌅 Golden Hour</button>
+      <button class="lighting-preset-btn" data-light-preset="morning">☀️ Sunlit Morning</button>
+      <button class="lighting-preset-btn" data-light-preset="twilight">🕯️ Cozy Twilight</button>
+      <button class="lighting-preset-btn" data-light-preset="studio">🎨 Soft Studio</button>
+    </div>
+
+    <div class="lighting-sliders">
+      <div class="slider-row">
+        <div class="slider-label-line">
+          <label for="ctrl-sun-intensity">☀️ Sun Intensity</label>
+          <span id="val-sun-intensity" class="slider-val">2.65</span>
+        </div>
+        <input id="ctrl-sun-intensity" type="range" min="0.2" max="4.2" step="0.05" value="2.65" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-label-line">
+          <label for="ctrl-warmth">🌅 Golden Warmth</label>
+          <span id="val-warmth" class="slider-val">82% · 3000K</span>
+        </div>
+        <input id="ctrl-warmth" type="range" min="0" max="100" step="1" value="82" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-label-line">
+          <label for="ctrl-sun-elevation">📐 Sun Elevation</label>
+          <span id="val-sun-elevation" class="slider-val">23°</span>
+        </div>
+        <input id="ctrl-sun-elevation" type="range" min="8" max="65" step="1" value="23" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-label-line">
+          <label for="ctrl-sun-azimuth">🧭 Sun Direction</label>
+          <span id="val-sun-azimuth" class="slider-val">18°</span>
+        </div>
+        <input id="ctrl-sun-azimuth" type="range" min="-35" max="55" step="1" value="18" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-label-line">
+          <label for="ctrl-sunbeams">✨ Sunbeam Rays & Dust</label>
+          <span id="val-sunbeams" class="slider-val">1.15×</span>
+        </div>
+        <input id="ctrl-sunbeams" type="range" min="0" max="2.0" step="0.05" value="1.15" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-label-line">
+          <label for="ctrl-ambient">☁️ Sky Bounce Fill</label>
+          <span id="val-ambient" class="slider-val">0.48</span>
+        </div>
+        <input id="ctrl-ambient" type="range" min="0.15" max="1.20" step="0.02" value="0.48" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-label-line">
+          <label for="ctrl-ao-intensity">🌑 Ambient Occlusion (GI)</label>
+          <span id="val-ao-intensity" class="slider-val">0.88</span>
+        </div>
+        <input id="ctrl-ao-intensity" type="range" min="0.0" max="1.20" step="0.02" value="0.88" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-label-line">
+          <label for="ctrl-cafe-lamps">🏮 Café Lamps & Fairy Glow</label>
+          <span id="val-cafe-lamps" class="slider-val">1.15×</span>
+        </div>
+        <input id="ctrl-cafe-lamps" type="range" min="0" max="2.2" step="0.05" value="1.15" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-label-line">
+          <label for="ctrl-exposure">🌟 AgX Exposure & Bloom</label>
+          <span id="val-exposure" class="slider-val">1.00</span>
+        </div>
+        <input id="ctrl-exposure" type="range" min="0.80" max="1.30" step="0.01" value="1.00" />
+      </div>
+    </div>
+
+    <div class="lighting-footer">
+      <button id="btn-lighting-reset" class="btn-secondary-view btn-full">
+        <span>↺ Reset to Golden Hour Default</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Right-side Cat Biography Card Modal -->
+  <aside id="cat-bio-card" class="cat-bio-card glass-panel hidden" aria-live="polite">
+    <button id="bio-close-btn" class="bio-close-btn" title="Close Biography Card">✕</button>
+    <div class="bio-header">
+      <div id="bio-avatar" class="bio-avatar coat-tuxedo">🐾</div>
+      <div class="bio-title-group">
+        <span id="bio-number-badge" class="bio-number-badge">Resident Cat #1</span>
+        <h2 id="bio-name">Mochi</h2>
+        <span id="bio-breed" class="bio-breed">Tuxedo Shorthair · 3 yrs</span>
+      </div>
+    </div>
+
+    <div class="bio-spot-row">
+      <span class="bio-spot-label">📍 Favorite Spot</span>
+      <span id="bio-spot" class="bio-spot-value">Left Barista Counter Corner</span>
+    </div>
+
+    <p id="bio-description" class="bio-description">
+      Our dapper head maître d' in a crisp black-and-white tuxedo coat. Mochi supervises every espresso pull and greets guests entering through the partition door.
+    </p>
+
+    <div class="bio-stats">
+      <div class="stat-item">
+        <span class="stat-label">☕ Favorite Treat</span>
+        <span id="bio-treat" class="stat-value">Warm Oat Milk Foam</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">💤 Nap Level</span>
+        <span id="bio-temperament" class="stat-value">Curious Supervisor</span>
+      </div>
+    </div>
+
+    <div class="affection-meter-wrap">
+      <div class="affection-header">
+        <span>💛 Purr & Fondness Meter</span>
+        <span id="bio-hearts-count">94%</span>
+      </div>
+      <div class="affection-bar-bg">
+        <div id="bio-affection-fill" class="affection-bar-fill" style="width: 94%"></div>
+      </div>
+    </div>
+
+    <div class="bio-actions">
+      <button id="btn-pet-cat" class="btn-primary-pet">
+        <span>🤍 Pet & Hear Purr</span>
+      </button>
+      <button id="btn-return-overview" class="btn-secondary-view">
+        <span>Master View</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Bottom Camera Preset Bar -->
+  <footer id="hud-bottom" class="hud-bottom">
+    <div class="camera-preset-bar glass-panel" role="toolbar" aria-label="Camera Views">
+      <button class="preset-btn active" data-preset="master">
+        <span class="preset-num">1</span>
+        <span>Master Overview</span>
+      </button>
+      <button class="preset-btn" data-preset="counter">
+        <span class="preset-num">2</span>
+        <span>Barista & Espresso Bar</span>
+      </button>
+      <button class="preset-btn" data-preset="cattrees">
+        <span class="preset-num">3</span>
+        <span>Cat Trees & Wall Art</span>
+      </button>
+      <button class="preset-btn" data-preset="window">
+        <span class="preset-num">4</span>
+        <span>Sunlit Window Lounge</span>
+      </button>
+      <button class="preset-btn" data-preset="dining">
+        <span class="preset-num">5</span>
+        <span>Center Dining & Cats</span>
+      </button>
+    </div>
+  </footer>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

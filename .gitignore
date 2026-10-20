@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# OS / Editor
+.DS_Store
+
+# Python / Blender cache
+__pycache__/
+*.pyc
+*.blend1
+
+# Intermediate verification iteration screenshots & temp frames
+renders/*_iter_*.png
+renders/.tour_frames/
